@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050505">
+    <meta name="theme-color" content="#06222b">
     <title>My Videos — AquaVision</title>
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/abyssal.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}">
@@ -17,13 +17,13 @@
         }
 
         .ph-eyebrow {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.62rem; font-weight: 700;
-            color: var(--cyan); text-transform: uppercase; letter-spacing: 0.14em;
+            font-family: 'Instrument Sans', sans-serif;
+            font-size:0.8rem; font-weight: 700;
+            color: var(--cyan); text-transform:none; letter-spacing:0;
             display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.8rem;
         }
         .ph-eyebrow::before { content: ''; width: 24px; height: 1px; background: var(--cyan); }
-        .ph-title { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; letter-spacing: -0.04em; color: var(--white); margin-bottom: 2rem; line-height: 1; text-shadow: 0 4px 15px rgba(6,214,240,0.15); }
+        .ph-title { font-family: 'Bricolage Grotesque', sans-serif; font-size: clamp(2rem, 5vw, 3.5rem); font-weight: 800; letter-spacing:-0.01em; color: var(--white); margin-bottom: 2rem; line-height: 1; text-shadow: 0 4px 15px rgba(127,216,207,0.15); }
 
         .toolbar {
             display: flex; align-items: center; gap: 1rem;
@@ -45,8 +45,8 @@
             overflow: hidden;
         }
         .task-card:hover {
-            border-color: rgba(6,214,240,0.25);
-            background: rgba(6,214,240,0.02);
+            border-color: rgba(127,216,207,0.25);
+            background: rgba(127,216,207,0.02);
             box-shadow: 0 10px 40px rgba(0,0,0,0.4);
         }
         .task-card.completed { border-left: 4px solid var(--green); }
@@ -62,21 +62,21 @@
             display: flex; justify-content: space-between; align-items: center;
         }
         .tc-title {
-            font-family: 'Syne', sans-serif; font-size: 1.2rem; font-weight: 700; color: var(--white);
+            font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.2rem; font-weight: 700; color: var(--white);
             display: flex; align-items: center; gap: 0.8rem;
         }
         .tc-title i { color: var(--cyan); opacity: 0.7; }
         
         .tc-status {
-            font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; letter-spacing: 0.05em;
+            font-family: 'Instrument Sans', sans-serif; font-size: 0.75rem; letter-spacing:0;
             padding: 0.3rem 0.8rem; background: rgba(255,255,255,0.05); color: var(--gray-1);
         }
-        .task-card.processing .tc-status { color: var(--cyan); background: rgba(6,214,240,0.08); border: 1px solid rgba(6,214,240,0.2); }
+        .task-card.processing .tc-status { color: var(--cyan); background: rgba(127,216,207,0.08); border: 1px solid rgba(127,216,207,0.2); }
         .task-card.completed .tc-status { color: var(--green); background: rgba(58,255,145,0.08); border: 1px solid rgba(58,255,145,0.2); }
         .task-card.error .tc-status { color: var(--red); background: rgba(255,58,92,0.08); border: 1px solid rgba(255,58,92,0.2); }
 
         .tc-meta {
-            font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; color: var(--gray-2);
+            font-family: 'Instrument Sans', sans-serif; font-size: 0.75rem; color: var(--gray-2);
             display: flex; gap: 1.5rem;
         }
 
@@ -90,10 +90,10 @@
         .btn-delete {
             display: inline-flex; align-items: center; gap: 0.5rem;
             padding: 0.45rem 1rem;
-            font-family: 'JetBrains Mono', monospace; font-size: 0.75rem; font-weight: 700;
+            font-family: 'Instrument Sans', sans-serif; font-size: 0.75rem; font-weight: 700;
             color: var(--red, #ff3a5c); background: rgba(255,58,92,0.06);
             border: 1px solid rgba(255,58,92,0.25);
-            cursor: pointer; transition: all 0.2s ease; text-transform: uppercase; letter-spacing: 0.05em;
+            cursor: pointer; transition: all 0.2s ease; text-transform:none; letter-spacing:0;
         }
         .btn-delete:hover {
             background: rgba(255,58,92,0.14); border-color: rgba(255,58,92,0.55);
@@ -108,7 +108,7 @@
         .empty-state {
             text-align: center; padding: 6rem 2rem; border: var(--b1); background: var(--black-1);
         }
-        .empty-state h3 { font-family: 'Syne', sans-serif; font-size: 1.5rem; color: var(--white); margin-bottom: 0.5rem; }
+        .empty-state h3 { font-family: 'Bricolage Grotesque', sans-serif; font-size: 1.5rem; color: var(--white); margin-bottom: 0.5rem; }
         .empty-state p { color: var(--gray-2); margin-bottom: 2rem; }
 
         @media (max-width: 600px) {

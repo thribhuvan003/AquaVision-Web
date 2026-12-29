@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050505">
+    <meta name="theme-color" content="#06222b">
     <title>API Dashboard — AquaVision</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/abyssal.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}">
@@ -19,13 +19,13 @@
         }
 
         .ph-eyebrow {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.62rem; font-weight: 700;
-            color: var(--cyan); text-transform: uppercase; letter-spacing: 0.14em;
+            font-family: 'Instrument Sans', sans-serif;
+            font-size:0.8rem; font-weight: 700;
+            color: var(--cyan); text-transform:none; letter-spacing:0;
             display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.8rem;
         }
         .ph-eyebrow::before { content: ''; width: 24px; height: 1px; background: var(--cyan); }
-        .ph-title { font-family: 'Syne', sans-serif; font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; letter-spacing: -0.04em; color: var(--white); margin-bottom: 0.5rem; line-height: 1; }
+        .ph-title { font-family: 'Bricolage Grotesque', sans-serif; font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800; letter-spacing:-0.01em; color: var(--white); margin-bottom: 0.5rem; line-height: 1; }
         .ph-sub { font-size: 0.88rem; color: var(--gray-1); margin-bottom: 2.5rem; line-height: 1.6; }
 
         /* API key panel */
@@ -37,9 +37,9 @@
         }
 
         .key-panel-hdr {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.65rem; font-weight: 700;
-            color: var(--gray-1); text-transform: uppercase; letter-spacing: 0.1em;
+            font-family: 'Instrument Sans', sans-serif;
+            font-size:0.8rem; font-weight: 700;
+            color: var(--gray-1); text-transform:none; letter-spacing:0;
             margin-bottom: 1.2rem; display: flex; align-items: center; gap: 0.5rem;
         }
         .key-panel-hdr i { color: var(--cyan); }
@@ -54,7 +54,7 @@
         }
 
         .key-text {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Instrument Sans', sans-serif;
             font-size: 0.88rem; color: var(--cyan);
             flex: 1; word-break: break-all;
             transition: filter 0.3s;
@@ -67,7 +67,7 @@
         .key-text.blurred:hover { filter: blur(0); }
 
         .no-key-text {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Instrument Sans', sans-serif;
             font-size: 0.82rem; color: var(--gray-2); font-style: italic;
         }
 
@@ -88,8 +88,8 @@
         .docs-link {
             display: inline-flex; align-items: center; gap: 0.4rem;
             color: var(--cyan); font-size: 0.85rem; text-decoration: none;
-            font-family: 'JetBrains Mono', monospace; font-size: 0.72rem;
-            font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+            font-family: 'Instrument Sans', sans-serif; font-size:0.8rem;
+            font-weight: 700; letter-spacing:0; text-transform:none;
             transition: opacity 0.2s;
         }
         .docs-link:hover { opacity: 0.7; }
@@ -132,7 +132,7 @@
                 <span id="api-key-text" class="key-text blurred"
                       title="Hover to reveal, click to select" aria-label="Your API key (blurred for security)">{{ api_key }}</span>
                 <button onclick="revealKey()" class="btn-outline" id="revealBtn"
-                        aria-label="Reveal API key" style="padding:0.4rem 0.9rem;font-size:0.65rem;flex-shrink:0;">
+                        aria-label="Reveal API key" style="padding:0.4rem 0.9rem;font-size:0.8rem;flex-shrink:0;">
                     <i class="fas fa-eye" aria-hidden="true"></i> Reveal
                 </button>
                 {% else %}
@@ -159,7 +159,7 @@
         <div class="info-panel-api reveal">
             <i class="fas fa-info-circle" aria-hidden="true"></i>
             <strong>Security notice:</strong> Treat your API key like a password. Pass it as the
-            <code style="font-family:'JetBrains Mono',monospace;color:var(--cyan);font-size:0.82em;">X-API-Key</code>
+            <code style="font-family:'Instrument Sans',sans-serif;color:var(--cyan);font-size:0.82em;">X-API-Key</code>
             header in all requests. Regenerating will immediately invalidate the previous key.
         </div>
 

@@ -83,12 +83,19 @@ def test_strengths_are_ordered(client, aqua_app, image_bytes):
         assert mild < standard, kind
 
 
-def test_photo_that_fails_the_colour_check_is_still_enhanced(client):
+def test_any_photo_is_enhanced(client):
     grey = np.full((120, 160, 3), 128, np.uint8)
     grey[30:90, 40:120] = (150, 140, 120)
     buf = io.BytesIO()
     Image.fromarray(grey).save(buf, "PNG")
     r = client.post("/prediction", data=upload(buf.getvalue(), name="a.png"),
                     content_type="multipart/form-data")
-    assert b"may not be an underwater image" in r.data
     assert b"/download/" in r.data
+
+
+def test_one_preview_request_returns_every_strength(client, image_bytes):
+    r = client.post("/api/preview", data={**upload(image_bytes), "strength": "all"},
+                    content_type="multipart/form-data")
+    previews = r.get_json()["previews"]
+    assert set(previews) == set(STRENGTHS)
+    assert len(set(previews.values())) == 3

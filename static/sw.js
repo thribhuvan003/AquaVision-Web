@@ -9,14 +9,13 @@
  *  - Cache name is versioned so updates clear old caches
  */
 
-const CACHE_VERSION = 'av-v3';
+const CACHE_VERSION = 'av-v4';
 const STATIC_CACHE  = `${CACHE_VERSION}-static`;
 
 /* Resources to pre-cache on install */
 const PRECACHE_URLS = [
     '/static/css/abyssal.css',
     '/static/js/abyssal.js',
-    'https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap',
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css'
 ];
 
