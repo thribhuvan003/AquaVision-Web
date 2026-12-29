@@ -26,7 +26,7 @@ static/video_enhanced/*
 !static/video_enhanced/.gitkeep
 
 # Tier2: research code & scratch excluded from deploy image
-legacy_and_research/
+research/
 _smoke_check.py
 _salvaged_eval/
 docs/

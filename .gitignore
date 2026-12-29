@@ -49,3 +49,8 @@ _verify_features.py
 _verify_video.py
 _src_photos/
 masters/
+
+# Files made while the app runs
+static/uploads/
+static/enhanced/
+static/ve/

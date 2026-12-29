@@ -28,6 +28,7 @@ import app as aqua  # noqa: E402  (loads MobileNetV2 classifier)
 from benchmark import metrics as M  # noqa: E402
 from benchmark.degrade import degrade  # noqa: E402
 
+IMAGES = os.path.join(ROOT, "benchmark", "images")
 RESULTS = os.path.join(ROOT, "benchmark", "results")
 os.makedirs(RESULTS, exist_ok=True)
 MAX_DIM = 768  # cap for tractable CPU runtime; stated in the report
@@ -124,13 +125,9 @@ def make_grid(paths, out_path, n=4):
 
 def main():
     t0 = time.time()
-    real = sorted(glob.glob(os.path.join(ROOT, "static", "uploads", "*")))
-    salv = sorted(glob.glob(os.path.join(
-        os.environ.get("AQUA_EXTRA_IMAGES", ""), "*"))) if os.environ.get("AQUA_EXTRA_IMAGES") else []
-    real = [p for p in real + salv if p.lower().endswith((".jpg", ".jpeg", ".png", ".webp"))]
-    clean = sorted(glob.glob(os.path.join(ROOT, "static", "img", "*.jpg")))
-    # drop tiny UI assets (icons/avatars) from the clean set
-    clean = [p for p in clean if Image.open(p).size[0] >= 400][:12]
+    # Every photo appears once, so no image counts twice in the averages.
+    real = sorted(glob.glob(os.path.join(IMAGES, "underwater", "*.jpg")))
+    clean = sorted(glob.glob(os.path.join(IMAGES, "clean", "*.jpg")))
 
     print(f"[benchmark] no-ref images: {len(real)} | full-ref images: {len(clean)}")
     nr = no_reference(real)
