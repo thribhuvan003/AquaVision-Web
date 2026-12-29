@@ -1,0 +1,53 @@
+{# The photo canvas. Shows a sample until the visitor picks a photo. #}
+<form class="editor" method="POST" action="{{ url_for('prediction') }}" enctype="multipart/form-data" id="uploadForm">
+    <div class="editor-stage" id="stage">
+        <div class="compare" data-compare data-intro id="canvas" style="--ratio:1.778">
+            <img class="compare-after" id="afterImg" src="{{ url_for('static', filename='examples/rocks-after.jpg') }}" alt="Restored photo">
+            <img class="compare-before" id="beforeImg" src="{{ url_for('static', filename='examples/rocks-before.jpg') }}" alt="Original photo">
+            <span class="compare-tag before">Before</span>
+            <span class="compare-tag after" id="afterTag">After</span>
+            <div class="compare-handle" aria-hidden="true"></div>
+            <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
+        </div>
+        <p class="depth-title">How deep each colour of light reaches</p>
+        <ol class="depth">
+            <li style="--c:#ff6f59;--k:.2">Red <span>about 5 m</span></li>
+            <li style="--c:#ffa14f;--k:.4">Orange <span>10 m</span></li>
+            <li style="--c:#ffd95e;--k:.6">Yellow <span>20 m</span></li>
+            <li style="--c:#62cf8f;--k:.8">Green <span>30 m</span></li>
+        </ol>
+    </div>
+
+    <div class="editor-panel">
+        <input type="file" name="file" accept="image/*" class="visually-hidden" id="fileInput" required>
+        <div id="pickPanel">
+            <label class="btn-primary" for="fileInput">Choose a photo</label>
+            <p class="editor-hint">Or drop one on the page. JPEG, PNG, WebP or TIFF, up to 50 MB.</p>
+            <p class="editor-label">No dive photo? Try one of ours</p>
+            <div class="samples">
+                {% for name in ('rocks', 'fish', 'seabed') %}
+                <button type="button" data-sample="{{ url_for('static', filename='examples/' + name + '-before.jpg') }}">
+                    <img src="{{ url_for('static', filename='examples/' + name + '-before.jpg') }}" alt="">{{ name | title }}
+                </button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div id="editPanel" hidden>
+            <p class="file-name" id="fileName"></p>
+            <fieldset class="strengths">
+                <legend>Strength</legend>
+                {% for value, note in (('mild', 'Half the correction'), ('standard', 'Recommended'), ('strong', 'Firmer colour and contrast')) %}
+                <label>
+                    <input type="radio" name="strength" value="{{ value }}" {{ 'checked' if value == 'standard' }}>
+                    <span class="strength"><img alt="" data-thumb="{{ value }}"><b>{{ value | title }}</b><small>{{ note }}</small></span>
+                </label>
+                {% endfor %}
+            </fieldset>
+            <p class="editor-status" id="status" role="status"></p>
+            <button type="button" class="btn-outline" id="retryBtn" hidden>Try the preview again</button>
+            <button type="submit" class="btn-primary">Enhance full photo</button>
+            <button type="button" class="btn-ghost" id="resetBtn">Choose another photo</button>
+        </div>
+    </div>
+</form>

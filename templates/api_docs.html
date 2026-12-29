@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050505">
+    <meta name="theme-color" content="#06222b">
     <meta name="description" content="AquaVision REST API documentation — integrate underwater image enhancement into your own applications.">
     <link rel="manifest" href="/static/manifest.json">
     <title>API Documentation — AquaVision</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/abyssal.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}">
@@ -21,16 +21,16 @@
         }
 
         .ph-eyebrow {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.62rem; font-weight: 700;
-            color: var(--cyan); text-transform: uppercase; letter-spacing: 0.14em;
+            font-family: 'Instrument Sans', sans-serif;
+            font-size:0.8rem; font-weight: 700;
+            color: var(--cyan); text-transform:none; letter-spacing:0;
             display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.8rem;
         }
         .ph-eyebrow::before { content: ''; width: 24px; height: 1px; background: var(--cyan); }
         .ph-title {
-            font-family: 'Syne', sans-serif;
+            font-family: 'Bricolage Grotesque', sans-serif;
             font-size: clamp(1.8rem, 4vw, 2.8rem); font-weight: 800;
-            letter-spacing: -0.04em; color: var(--white);
+            letter-spacing:-0.01em; color: var(--white);
             margin-bottom: 0.5rem; line-height: 1;
         }
         .ph-sub { font-size: 0.88rem; color: var(--gray-1); margin-bottom: 2.5rem; line-height: 1.6; }
@@ -44,21 +44,21 @@
         }
         .endpoint-hdr { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 1rem; flex-wrap: wrap; }
         .method {
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Instrument Sans', sans-serif;
             font-size: 0.7rem; font-weight: 700;
-            padding: 0.2rem 0.6rem; text-transform: uppercase; letter-spacing: 0.05em;
+            padding: 0.2rem 0.6rem; text-transform:none; letter-spacing:0;
         }
         .method.post { background: rgba(0,255,136,0.08); color: var(--green); border: 1px solid rgba(0,255,136,0.2); }
-        .method.get  { background: rgba(6,214,240,0.08); color: var(--cyan);  border: var(--b2); }
+        .method.get  { background: rgba(127,216,207,0.08); color: var(--cyan);  border: var(--b2); }
         .ep-path {
-            font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; color: var(--white); font-weight: 600;
+            font-family: 'Instrument Sans', sans-serif; font-size: 0.95rem; color: var(--white); font-weight: 600;
         }
         .ep-desc { font-size: 0.85rem; color: var(--gray-1); line-height: 1.65; margin-bottom: 1.2rem; }
 
         /* — Section label — */
         .sec-label {
-            font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; font-weight: 700;
-            color: var(--cyan); text-transform: uppercase; letter-spacing: 0.1em;
+            font-family: 'Instrument Sans', sans-serif; font-size: 0.6rem; font-weight: 700;
+            color: var(--cyan); text-transform:none; letter-spacing:0;
             display: flex; align-items: center; gap: 0.4rem;
             margin: 1.2rem 0 0.6rem;
         }
@@ -70,7 +70,7 @@
             margin-bottom: 1rem; position: relative;
         }
         .code-block code {
-            font-family: 'JetBrains Mono', monospace; font-size: 0.76rem;
+            font-family: 'Instrument Sans', sans-serif; font-size: 0.76rem;
             color: var(--gray-1); line-height: 1.75; white-space: pre;
         }
         .code-block code .kw { color: var(--cyan); }
@@ -79,27 +79,27 @@
             position: absolute; top: 0.6rem; right: 0.6rem;
             background: rgba(255,255,255,0.04); border: var(--b0);
             color: var(--gray-2); cursor: pointer;
-            padding: 0.25rem 0.65rem; font-size: 0.62rem;
-            font-family: 'JetBrains Mono', monospace; font-weight: 700;
-            letter-spacing: 0.06em; text-transform: uppercase;
+            padding: 0.25rem 0.65rem; font-size:0.8rem;
+            font-family: 'Instrument Sans', sans-serif; font-weight: 700;
+            letter-spacing:0; text-transform:none;
             transition: color 0.2s, border-color 0.2s;
         }
-        .copy-btn:hover { color: var(--cyan); border-color: rgba(6,214,240,0.25); }
+        .copy-btn:hover { color: var(--cyan); border-color: rgba(127,216,207,0.25); }
 
         /* — Param table — */
         .param-table { width: 100%; border-collapse: collapse; margin-bottom: 0.5rem; font-size: 0.82rem; }
         .param-table th {
-            font-family: 'JetBrains Mono', monospace; font-size: 0.6rem; font-weight: 700;
-            color: var(--gray-1); text-transform: uppercase; letter-spacing: 0.08em;
+            font-family: 'Instrument Sans', sans-serif; font-size: 0.6rem; font-weight: 700;
+            color: var(--gray-1); text-transform:none; letter-spacing:0;
             text-align: left; padding: 0.5rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.06);
         }
         .param-table td {
             padding: 0.55rem 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.035);
             color: var(--gray-1); vertical-align: top;
         }
-        .param-table td:first-child { font-family: 'JetBrains Mono', monospace; color: var(--off-white); font-size: 0.78rem; }
-        .p-req { font-size: 0.58rem; font-weight: 700; color: var(--red); margin-left: 0.3em; text-transform: uppercase; }
-        .p-opt { font-size: 0.58rem; color: var(--gray-2); margin-left: 0.3em; }
+        .param-table td:first-child { font-family: 'Instrument Sans', sans-serif; color: var(--off-white); font-size: 0.78rem; }
+        .p-req { font-size:0.8rem; font-weight: 700; color: var(--red); margin-left: 0.3em; text-transform:none; }
+        .p-opt { font-size:0.8rem; color: var(--gray-2); margin-left: 0.3em; }
 
         /* — Try-it section — */
         .try-panel {
@@ -107,7 +107,7 @@
             padding: 1.5rem; margin-top: 1.5rem;
         }
         .try-title {
-            font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 800;
+            font-family: 'Bricolage Grotesque', sans-serif; font-size: 0.95rem; font-weight: 800;
             color: var(--cyan); margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem;
         }
         .try-form { display: flex; flex-direction: column; gap: 0.75rem; }
@@ -115,16 +115,16 @@
             padding: 0.65rem 0.9rem;
             background: rgba(255,255,255,0.025); border: var(--b1);
             border-radius: 2px; color: var(--white);
-            font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; outline: none;
+            font-family: 'Instrument Sans', sans-serif; font-size: 0.78rem; outline: none;
             transition: border-color 0.2s;
         }
-        .try-input:focus { border-color: rgba(6,214,240,0.4); }
+        .try-input:focus { border-color: rgba(127,216,207,0.4); }
         .try-input::placeholder { color: var(--gray-3); }
         .try-select {
             padding: 0.65rem 0.9rem;
             background: rgba(255,255,255,0.025); border: var(--b1);
             border-radius: 2px; color: var(--white);
-            font-family: 'JetBrains Mono', monospace; font-size: 0.78rem;
+            font-family: 'Instrument Sans', sans-serif; font-size: 0.78rem;
             outline: none; cursor: pointer;
         }
         .try-result { margin-top: 1rem; display: none; }
@@ -132,7 +132,7 @@
         .try-result pre {
             background: var(--black); border: var(--b0);
             padding: 1rem; overflow-x: auto; overflow-y: auto; max-height: 280px;
-            font-family: 'JetBrains Mono', monospace; font-size: 0.72rem; color: var(--gray-1); line-height: 1.65;
+            font-family: 'Instrument Sans', sans-serif; font-size:0.8rem; color: var(--gray-1); line-height: 1.65;
         }
 
         @media (max-width: 600px) {
@@ -258,7 +258,7 @@ Image.open(BytesIO(img_bytes)).save("enhanced_output.jpg")</code>
                 <span class="ep-path">/api/preview</span>
             </div>
             <p class="ep-desc">
-                Quick 200px-wide preview. Runs the full pipeline at low resolution (~1–2 s vs 5–15 s full).
+                Quick 200px-wide preview, or every strength at up to 640px with <code>strength=all</code>. Runs the full pipeline at low resolution (~1–2 s vs 5–15 s full).
                 Requires session cookie authentication (logged-in user).
             </p>
             <table class="param-table" aria-label="Preview endpoint parameters">

@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050505">
+    <meta name="theme-color" content="#06222b">
     <meta name="description" content="AquaVision restores underwater photos on a normal CPU. Drag the slider, then upload your own. No account.">
     <link rel="manifest" href="/static/manifest.json">
     <title>AquaVision — Underwater image enhancement</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/abyssal.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}">
@@ -17,91 +17,45 @@
 <body>
     {% include 'partials/nav.html' %}
 
+    <div class="processing-overlay" id="processingOverlay" role="status">
+        <p class="tool-title">Restoring the full photo</p>
+        <p class="tool-lede">Large photos take longer. Keep this page open.</p>
+    </div>
+
     <main class="page-tool" id="main-content">
-        <p class="tool-kicker">No account · CPU only · you keep the file</p>
-        <h1 class="tool-title">Murky water, then the same photo cleared.</h1>
-        <p class="tool-lede">
-            Drag the line. Left is the dive. Right is AquaVision.
-            Upload yours below — same <code>/prediction</code> path the app already uses.
-        </p>
+        <header class="hero">
+            <h1 class="tool-title">Get the colour back in your dive photos</h1>
+            <p class="tool-lede">Water swallows red light first, then orange, then yellow. AquaVision works out what your photo lost and restores it. No account needed.</p>
+        </header>
 
-        <div class="hero-split">
-            <figure class="compare" data-compare>
-                <img class="compare-after" src="{{ url_for('static', filename='examples/diver-after.jpg') }}" alt="After: diver with green cast removed">
-                <div class="compare-before-wrap">
-                    <img class="compare-before" src="{{ url_for('static', filename='examples/diver-before.jpg') }}" alt="Before: diver in green murky water">
-                </div>
-                <span class="compare-tag before">Before</span>
-                <span class="compare-tag after">After</span>
-                <div class="compare-handle" aria-hidden="true"></div>
-                <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Reveal enhanced diver photo">
-            </figure>
+        {% include 'partials/editor.html' %}
 
-            <form class="upload-card" method="POST" action="{{ url_for('prediction') }}" enctype="multipart/form-data" id="uploadForm">
-                <div class="upload-zone" id="dropZone" role="button" tabindex="0" aria-label="Upload underwater image">
-                    <h2>Drop your photo</h2>
-                    <p>JPEG PNG BMP TIFF · posts to /prediction</p>
-                    <div class="file-name" id="fileName"></div>
-                    <img class="preview-img" id="previewImg" alt="Selected file preview">
-                </div>
-                <input type="file" name="file" accept="image/*" class="hidden-input" id="fileInput" required>
-                <div class="str-grp">
-                    <label><input type="radio" name="strength" value="mild"><span class="str-opt">Mild</span></label>
-                    <label><input type="radio" name="strength" value="standard" checked><span class="str-opt">Standard</span></label>
-                    <label><input type="radio" name="strength" value="strong"><span class="str-opt">Strong</span></label>
-                </div>
-                <div class="btn-row">
-                    <button type="submit" class="btn-primary" id="submitBtn">
-                        Enhance image
-                    </button>
-                </div>
-                <p class="more-cap" style="margin-top:0.85rem;text-align:center;">
-                    Or open the full enhance page →
-                    <a href="{{ url_for('prediction') }}" style="color:var(--cyan);">/prediction</a>
-                </p>
-            </form>
-        </div>
-
-        <div class="metrics-honest" aria-label="Measured results">
-            <div class="metric-plain">
-                <b>23.16 → 31.33</b>
-                <span>UCIQE on 36 real images</span>
-            </div>
-            <div class="metric-plain">
-                <b>9.97 → 13.53 dB</b>
-                <span>PSNR on 12 synthetic pairs</span>
-            </div>
-        </div>
-
-        <p class="tool-kicker">More real pairs</p>
+        <h2 class="section-title">More before and after</h2>
         <div class="more-grid">
-            <div>
+            <figure>
                 <div class="compare" data-compare>
-                    <img class="compare-after" src="{{ url_for('static', filename='examples/ruins-after.jpg') }}" alt="After: ruins with blue cast reduced">
-                    <div class="compare-before-wrap">
-                        <img class="compare-before" src="{{ url_for('static', filename='examples/ruins-before.jpg') }}" alt="Before: blue underwater ruins">
-                    </div>
+                    <img class="compare-after" src="{{ url_for('static', filename='examples/fish-after.jpg') }}" alt="Fish among roots, restored" loading="lazy">
+                    <img class="compare-before" src="{{ url_for('static', filename='examples/fish-before.jpg') }}" alt="Fish among roots, original" loading="lazy">
                     <span class="compare-tag before">Before</span>
                     <span class="compare-tag after">After</span>
                     <div class="compare-handle" aria-hidden="true"></div>
-                    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Reveal enhanced ruins photo">
+                    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Compare fish before and after">
                 </div>
-                <p class="more-cap">Ruins · blue cast</p>
-            </div>
-            <div>
+                <figcaption class="more-cap">Fish, green haze</figcaption>
+            </figure>
+            <figure>
                 <div class="compare" data-compare>
-                    <img class="compare-after" src="{{ url_for('static', filename='examples/kelp-after.jpg') }}" alt="After: kelp forest with haze lifted">
-                    <div class="compare-before-wrap">
-                        <img class="compare-before" src="{{ url_for('static', filename='examples/kelp-before.jpg') }}" alt="Before: green hazy kelp forest">
-                    </div>
+                    <img class="compare-after" src="{{ url_for('static', filename='examples/seabed-after.jpg') }}" alt="Seabed, restored" loading="lazy">
+                    <img class="compare-before" src="{{ url_for('static', filename='examples/seabed-before.jpg') }}" alt="Seabed, original" loading="lazy">
                     <span class="compare-tag before">Before</span>
                     <span class="compare-tag after">After</span>
                     <div class="compare-handle" aria-hidden="true"></div>
-                    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Reveal enhanced kelp photo">
+                    <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Compare seabed before and after">
                 </div>
-                <p class="more-cap">Kelp · green haze</p>
-            </div>
+                <figcaption class="more-cap">Seabed, blue cast</figcaption>
+            </figure>
         </div>
+        <p class="more-cap">Measured on 36 real photos: average UCIQE colour score rose from 23.2 to 31.3, while UIQM fell from 2.03 to 1.82. <a href="https://github.com/thribhuvan003/AquaVision-Web/blob/main/benchmark/results/metrics.md">See the full results</a></p>
     </main>
 
     <footer class="footer-abyssal" role="contentinfo">
@@ -117,45 +71,6 @@
 
     <script src="{{ url_for('static', filename='js/compare.js') }}"></script>
     <script src="{{ url_for('static', filename='js/abyssal.js') }}" defer></script>
-    <script>
-        (function () {
-            var dropZone = document.getElementById('dropZone');
-            var fileInput = document.getElementById('fileInput');
-            var fileName = document.getElementById('fileName');
-            var previewImg = document.getElementById('previewImg');
-            if (!dropZone || !fileInput) return;
-            function showFile(file) {
-                fileName.textContent = file.name + '  (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)';
-                if (file.type.indexOf('image/') === 0) {
-                    var reader = new FileReader();
-                    reader.onload = function (e) {
-                        previewImg.src = e.target.result;
-                        previewImg.style.display = 'block';
-                    };
-                    reader.readAsDataURL(file);
-                }
-            }
-            dropZone.addEventListener('click', function () { fileInput.click(); });
-            dropZone.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
-            });
-            dropZone.addEventListener('dragover', function (e) { e.preventDefault(); dropZone.classList.add('drag-over'); });
-            dropZone.addEventListener('dragleave', function () { dropZone.classList.remove('drag-over'); });
-            dropZone.addEventListener('drop', function (e) {
-                e.preventDefault();
-                dropZone.classList.remove('drag-over');
-                if (e.dataTransfer.files.length) {
-                    fileInput.files = e.dataTransfer.files;
-                    showFile(e.dataTransfer.files[0]);
-                }
-            });
-            fileInput.addEventListener('change', function () {
-                if (fileInput.files.length) showFile(fileInput.files[0]);
-            });
-        })();
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/static/sw.js').catch(function () {});
-        }
-    </script>
+    <script src="{{ url_for('static', filename='js/editor.js') }}"></script>
 </body>
 </html>

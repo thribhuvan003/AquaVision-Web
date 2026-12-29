@@ -3,13 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050505">
+    <meta name="theme-color" content="#06222b">
     <meta name="description" content="Upload an underwater image. AquaVision classifies the degradation and restores colour and contrast on CPU.">
     <link rel="manifest" href="/static/manifest.json">
     <title>Enhance Image — AquaVision</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/abyssal.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}">
@@ -17,21 +17,21 @@
         .spinner-v2{position:relative;width:64px;height:64px}
         .spinner-v2 .ring{position:absolute;inset:0;border:1.5px solid transparent;border-radius:50%}
         .spinner-v2 .ring:nth-child(1){border-top-color:var(--cyan);animation:spin 1s linear infinite}
-        .spinner-v2 .ring:nth-child(2){border-right-color:rgba(6,214,240,0.4);animation:spin 1.6s linear infinite reverse;inset:6px}
+        .spinner-v2 .ring:nth-child(2){border-right-color:rgba(127,216,207,0.4);animation:spin 1.6s linear infinite reverse;inset:6px}
         @keyframes spin{to{transform:rotate(360deg)}}
         .metrics-grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:rgba(255,255,255,0.04);margin:1rem 0}
         .metric-card{background:var(--black);padding:1.1rem}
         .metric-row{display:flex;justify-content:space-between;margin-bottom:0.3rem}
-        .metric-row .val{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem}
+        .metric-row .val{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;font-size:1.1rem}
         .metric-row .val.enh{color:var(--green)}
         .mbar{width:100%;height:2px;background:var(--black-3);margin:0.15rem 0 0.5rem}
         .mbar-fill{height:100%;background:var(--cyan);width:0;transition:width 1.2s ease}
         .uw-warn{display:flex;gap:0.8rem;padding:1rem;margin:0 0 1rem;border:1px solid rgba(255,184,0,0.18);border-left:2px solid var(--amber)}
-        .imp-badge{padding:0.25rem 0.7rem;font-family:'JetBrains Mono',monospace;font-size:0.68rem;font-weight:700}
+        .imp-badge{padding:0.25rem 0.7rem;font-family:'Instrument Sans',sans-serif;font-size:0.8rem;font-weight:700}
         .imp-badge.positive{border:1px solid rgba(0,255,136,0.25);color:var(--green)}
         .imp-badge.neutral{border:var(--b1);color:var(--gray-1)}
         .imp-badge.negative{border:1px solid rgba(255,58,92,0.2);color:var(--red)}
-        .mode-tag{padding:0.2rem 0.65rem;font-size:0.62rem;border:var(--b2);color:var(--cyan);font-family:'JetBrains Mono',monospace;text-transform:uppercase}
+        .mode-tag{padding:0.2rem 0.65rem;font-size:0.8rem;border:var(--b2);color:var(--cyan);font-family:'Instrument Sans',sans-serif;text-transform:none}
         .webgl-overlay{position:fixed;inset:0;z-index:9999;background:#000;display:none;opacity:0;flex-direction:column}
         .webgl-container{flex:1}
         .webgl-close{position:absolute;top:1.5rem;right:1.5rem;z-index:10000;width:48px;height:48px;border:var(--b1);background:rgba(255,255,255,0.08);color:#fff;cursor:pointer}
@@ -39,10 +39,9 @@
     </style>
 </head>
 <body>
-    <div class="processing-overlay" id="processingOverlay" role="alert" aria-live="assertive">
-        <div class="spinner-v2"><div class="ring"></div><div class="ring"></div></div>
-        <div class="proc-title" style="font-family:Syne,sans-serif;color:#fff;">Analyzing underwater degradation…</div>
-        <div class="terminal-text" id="terminalText" style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:var(--cyan);">Initializing MobileNetV2 classifier...</div>
+    <div class="processing-overlay" id="processingOverlay" role="status">
+        <p class="tool-title">Restoring the full photo</p>
+        <p class="tool-lede">Large photos take longer. Keep this page open.</p>
     </div>
 
     <div class="webgl-overlay" id="webglOverlay" role="dialog" aria-modal="true">
@@ -54,89 +53,46 @@
 
     <main class="page-tool" id="main-content">
         {% if not result %}
-        <p class="tool-kicker">Enhance · posts to /prediction · preview via /api/preview</p>
-        <h1 class="tool-title">Upload an underwater photo.</h1>
-        <p class="tool-lede">Same pipeline as before. Strength is sent as <code>mild</code>, <code>standard</code>, or <code>strong</code>.</p>
-        <form method="POST" enctype="multipart/form-data" id="uploadForm">
-            <div class="upload-card">
-                <div class="upload-zone" id="dropZone" role="button" tabindex="0" aria-label="Upload underwater image">
-                    <h2>Drop your underwater image</h2>
-                    <p>or click to browse · JPEG PNG BMP TIFF</p>
-                    <div class="file-name" id="fileName"></div>
-                    <img class="preview-img" id="previewImg" alt="Preview">
-                </div>
-                <input type="file" name="file" accept="image/*" class="hidden-input" id="fileInput" required>
-                <div id="submitRow" style="display:none;">
-                    <div class="str-grp">
-                        <label><input type="radio" name="strength" value="mild"><span class="str-opt">Mild</span></label>
-                        <label><input type="radio" name="strength" value="standard" checked><span class="str-opt">Standard</span></label>
-                        <label><input type="radio" name="strength" value="strong"><span class="str-opt">Strong</span></label>
-                    </div>
-                    <div class="btn-row">
-                        <button type="submit" class="btn-primary" id="submitBtn">Enhance Image</button>
-                    </div>
-                    <div class="preview-result" id="previewResult">
-                        <img id="previewEnhanced" alt="Quick preview">
-                        <div class="preview-label" style="font-family:'JetBrains Mono',monospace;font-size:0.58rem;color:var(--gray-2);">Quick Preview (200px) from /api/preview</div>
-                    </div>
-                </div>
-            </div>
-        </form>
+        <header class="hero">
+            <h1 class="tool-title">Enhance a photo</h1>
+            <p class="tool-lede">Pick a strength, compare it with the original, then download the full-size result.</p>
+        </header>
+        {% include 'partials/editor.html' %}
         {% endif %}
 
         {% if result and 'error' not in result %}
         <div class="result-section">
             <div class="class-bar">
                 <div>
-                    <div class="tool-kicker" style="margin:0;">Detected Degradation</div>
+                    <div style="color:var(--gray-1);">Main problem found</div>
                     <div class="class-name">{{ result.prediction | replace('_', ' ') | title }}</div>
                 </div>
                 {% if result.confidence is defined %}
-                <div style="font-family:'JetBrains Mono',monospace;color:var(--green);font-weight:700;">{{ result.confidence }}%</div>
-                {% endif %}
-                {% if result.improvement_pct is not none and result.improvement_pct is defined %}
-                    {% if result.improvement_pct > 0 %}
-                    <div class="imp-badge positive">+{{ result.improvement_pct }}% Quality</div>
-                    {% elif result.improvement_pct == 0 %}
-                    <div class="imp-badge neutral">No change</div>
-                    {% else %}
-                    <div class="imp-badge negative">{{ result.improvement_pct }}%</div>
-                    {% endif %}
+                <div style="font-family:'Instrument Sans',sans-serif;color:var(--gray-1);">{{ result.confidence | round | int }}% sure</div>
                 {% endif %}
                 {% if result.enhancement_mode %}
-                <div class="mode-tag">{{ result.enhancement_mode }}</div>
+                <div class="mode-tag">{{ result.strength | title }} strength</div>
                 {% endif %}
             </div>
 
-            {% if result.not_underwater_warning %}
-            <div class="uw-warn" id="uwWarn">
-                <div>
-                    <strong style="color:var(--amber);">This may not be an underwater image</strong>
-                    <p style="color:var(--gray-1);margin:0.3rem 0 0;">It was enhanced anyway. Compare it with the original before you keep it.</p>
-                </div>
-            </div>
-            {% endif %}
-
             {% if image_filename and enhanced_filename %}
-            <div class="compare" data-compare style="margin-bottom:1rem;aspect-ratio:16/10;">
-                <img class="compare-after" src="{{ url_for('static', filename='enhanced/' + enhanced_filename) }}" alt="Enhanced image">
-                <div class="compare-before-wrap">
-                    <img class="compare-before" src="{{ url_for('static', filename='uploads/' + image_filename) }}" alt="Original image">
-                </div>
+            <div class="compare" data-compare data-intro style="--ratio:{{ result.ratio }};margin-bottom:1rem;">
+                <img class="compare-after" src="{{ url_for('static', filename='enhanced/' + enhanced_filename) }}" alt="Restored photo">
+                <img class="compare-before" src="{{ url_for('static', filename='uploads/' + image_filename) }}" alt="Original photo">
                 <span class="compare-tag before">Before</span>
                 <span class="compare-tag after">After</span>
                 <div class="compare-handle" aria-hidden="true"></div>
-                <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Compare original and enhanced">
+                <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Compare before and after">
             </div>
             {% endif %}
 
             <div class="result-actions">
                 {% if enhanced_filename %}
                 <form action="{{ url_for('download_image', filename=enhanced_filename) }}" method="GET" class="export-row" style="display:flex;gap:0.5rem;flex-wrap:wrap;">
-                    <select name="format" class="export-select">
+                    <select name="format" class="export-select" aria-label="File format">
                         <option value="jpg">JPG</option>
-                        <option value="png">PNG (Lossless)</option>
-                        <option value="tiff">TIFF (Scientific)</option>
+                        <option value="png">PNG, lossless</option>
+                        <option value="tiff">TIFF, lossless</option>
                     </select>
                     <button type="submit" class="btn-primary">Download</button>
                 </form>
@@ -144,7 +100,8 @@
                 {% if depth_filename %}
                 <button type="button" class="btn-primary" id="btn3D">View in 3D Space</button>
                 {% endif %}
-                <a href="{{ url_for('prediction') }}" class="btn-outline">New Image</a>
+                <a href="{{ url_for('prediction') }}" class="btn-outline">New photo</a>
+                {% if enhanced_filename %}<a href="{{ url_for('static', filename='enhanced/' + enhanced_filename) }}" target="_blank" rel="noopener" class="btn-ghost">View at 100%</a>{% endif %}
                 <a href="{{ url_for('batch_page') }}" class="btn-ghost">Batch</a>
                 <a href="{{ url_for('gallery') }}" class="btn-ghost">Gallery</a>
             </div>
@@ -225,7 +182,7 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0.5rem;margin-top:0.8rem;">
                     {% for key, val in exif_data.items() %}
                     <div>
-                        <div style="font-family:'JetBrains Mono',monospace;font-size:0.56rem;color:var(--gray-2);text-transform:uppercase;">{{ key }}</div>
+                        <div style="font-family:'Instrument Sans',sans-serif;font-size:0.8rem;color:var(--gray-2);text-transform:none;">{{ key }}</div>
                         <div>{{ val }}</div>
                     </div>
                     {% endfor %}
@@ -249,72 +206,8 @@
     </footer>
 
     <script src="{{ url_for('static', filename='js/compare.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/editor.js') }}"></script>
     <script>
-        var dropZone = document.getElementById('dropZone');
-        var fileInput = document.getElementById('fileInput');
-        var fileName = document.getElementById('fileName');
-        var previewImg = document.getElementById('previewImg');
-        var submitRow = document.getElementById('submitRow');
-        var uploadForm = document.getElementById('uploadForm');
-
-        if (uploadForm) {
-            uploadForm.addEventListener('submit', function () {
-                var overlay = document.getElementById('processingOverlay');
-                if (overlay) overlay.classList.add('active');
-            });
-        }
-
-        if (dropZone && fileInput) {
-            dropZone.addEventListener('click', function () { fileInput.click(); });
-            dropZone.addEventListener('keydown', function (e) {
-                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
-            });
-            dropZone.addEventListener('dragover', function (e) { e.preventDefault(); dropZone.classList.add('drag-over'); });
-            dropZone.addEventListener('dragleave', function () { dropZone.classList.remove('drag-over'); });
-            dropZone.addEventListener('drop', function (e) {
-                e.preventDefault(); dropZone.classList.remove('drag-over');
-                if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; showFile(e.dataTransfer.files[0]); }
-            });
-            fileInput.addEventListener('change', function () { if (fileInput.files.length) showFile(fileInput.files[0]); });
-
-            function showFile(file) {
-                fileName.textContent = file.name + '  (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)';
-                if (submitRow) submitRow.style.display = 'block';
-                if (file.type.indexOf('image/') === 0) {
-                    var reader = new FileReader();
-                    reader.onload = function (e) { previewImg.src = e.target.result; previewImg.style.display = 'block'; };
-                    reader.readAsDataURL(file);
-                    fetchPreview(file);
-                }
-            }
-
-            function fetchPreview(file) {
-                var previewBox = document.getElementById('previewResult');
-                var previewEnh = document.getElementById('previewEnhanced');
-                if (!previewBox || !previewEnh) return;
-                previewBox.style.display = 'none';
-                var fd = new FormData();
-                fd.append('file', file);
-                var strengthEl = document.querySelector('input[name="strength"]:checked');
-                if (strengthEl) fd.append('strength', strengthEl.value);
-                var ctrl = new AbortController();
-                var timer = setTimeout(function () { ctrl.abort(); }, 8000);
-                fetch('/api/preview', { method: 'POST', body: fd, signal: ctrl.signal })
-                    .then(function (r) { return r.json(); })
-                    .then(function (data) {
-                        clearTimeout(timer);
-                        if (data.enhanced_image_base64) {
-                            previewEnh.src = 'data:image/jpeg;base64,' + data.enhanced_image_base64;
-                            previewBox.style.display = 'block';
-                        }
-                    }).catch(function () { clearTimeout(timer); });
-            }
-
-            document.querySelectorAll('input[name="strength"]').forEach(function (el) {
-                el.addEventListener('change', function () { if (fileInput.files.length) fetchPreview(fileInput.files[0]); });
-            });
-        }
-
         document.querySelectorAll('.mbar-fill').forEach(function (el) {
             setTimeout(function () { el.style.width = el.dataset.width; }, 300);
         });

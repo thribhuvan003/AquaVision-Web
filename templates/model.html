@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050505">
+    <meta name="theme-color" content="#06222b">
     <title>AI Reports — AquaVision</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/abyssal.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/product.css') }}">
@@ -19,13 +19,13 @@
         }
 
         .ph-eyebrow {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.62rem; font-weight: 700;
-            color: var(--cyan); text-transform: uppercase; letter-spacing: 0.14em;
+            font-family: 'Instrument Sans', sans-serif;
+            font-size:0.8rem; font-weight: 700;
+            color: var(--cyan); text-transform:none; letter-spacing:0;
             display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.8rem;
         }
         .ph-eyebrow::before { content: ''; width: 24px; height: 1px; background: var(--cyan); }
-        .ph-title { font-family: 'Syne', sans-serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing: -0.04em; color: var(--white); margin-bottom: 0.4rem; line-height: 1; }
+        .ph-title { font-family: 'Bricolage Grotesque', sans-serif; font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; letter-spacing:-0.01em; color: var(--white); margin-bottom: 0.4rem; line-height: 1; }
         .ph-sub { font-size: 0.88rem; color: var(--gray-1); margin-bottom: 2.5rem; }
 
         /* ── Model selector ── */
@@ -41,16 +41,16 @@
             padding: 0.75rem 1.5rem;
             background: var(--black);
             border: none;
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Instrument Sans', sans-serif;
             font-size: 0.7rem; font-weight: 700;
             color: var(--gray-1);
-            text-transform: uppercase; letter-spacing: 0.09em;
+            text-transform:none; letter-spacing:0;
             cursor: pointer;
             display: flex; align-items: center; gap: 0.5rem;
             transition: background 0.2s, color 0.2s;
         }
         .model-btn:hover { background: var(--black-2); color: var(--off-white); }
-        .model-btn.active-model { background: rgba(6,214,240,0.08); color: var(--cyan); }
+        .model-btn.active-model { background: rgba(127,216,207,0.08); color: var(--cyan); }
 
         /* ── Stats HUD ── */
         .stats-hud {
@@ -79,16 +79,16 @@
         .hud-cell:hover::after { opacity: 1; }
 
         .hud-value {
-            font-family: 'Syne', sans-serif;
+            font-family: 'Bricolage Grotesque', sans-serif;
             font-size: 2.4rem; font-weight: 800;
-            color: var(--white); letter-spacing: -0.04em;
+            color: var(--white); letter-spacing:-0.01em;
             display: block; margin-bottom: 0.2rem; line-height: 1;
         }
 
         .hud-label {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.58rem; font-weight: 700;
-            color: var(--gray-1); text-transform: uppercase; letter-spacing: 0.1em;
+            font-family: 'Instrument Sans', sans-serif;
+            font-size:0.8rem; font-weight: 700;
+            color: var(--gray-1); text-transform:none; letter-spacing:0;
         }
 
         /* ── Report table ── */
@@ -100,9 +100,9 @@
 
         .report-panel-hdr {
             padding: 1rem 1.5rem;
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.65rem; font-weight: 700;
-            color: var(--gray-1); text-transform: uppercase; letter-spacing: 0.1em;
+            font-family: 'Instrument Sans', sans-serif;
+            font-size:0.8rem; font-weight: 700;
+            color: var(--gray-1); text-transform:none; letter-spacing:0;
             border-bottom: var(--b1);
             background: var(--black-1);
             display: flex; align-items: center; gap: 0.5rem;
@@ -112,21 +112,21 @@
         th {
             padding: 0.75rem 1.2rem;
             text-align: left;
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Instrument Sans', sans-serif;
             font-size: 0.6rem; font-weight: 700;
-            color: var(--gray-2); text-transform: uppercase; letter-spacing: 0.1em;
+            color: var(--gray-2); text-transform:none; letter-spacing:0;
             border-bottom: var(--b1);
             background: var(--black-1);
         }
         td {
             padding: 0.75rem 1.2rem;
-            font-family: 'JetBrains Mono', monospace;
+            font-family: 'Instrument Sans', sans-serif;
             font-size: 0.78rem;
             color: var(--off-white);
             border-bottom: 1px solid rgba(255,255,255,0.02);
         }
         tr:last-child td { border-bottom: none; }
-        tr:hover td { background: rgba(6,214,240,0.02); }
+        tr:hover td { background: rgba(127,216,207,0.02); }
         .best { color: var(--cyan) !important; font-weight: 700; }
         .avg-row td { font-weight: 700; border-top: var(--b1); background: rgba(255,255,255,0.01); }
 

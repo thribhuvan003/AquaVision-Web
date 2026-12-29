@@ -400,76 +400,6 @@ else:
 model = model.to(DEVICE)
 model.eval()
 
-# ────────────────────────────────────────────────────────────────
-#  NON-UNDERWATER IMAGE DETECTION (heuristic, no extra model needed)
-#  Checks for the physics-driven signatures that ALL underwater images
-#  share: blue/green channel dominance, low red energy, reduced contrast.
-#  Returns True = probably underwater, False = probably NOT underwater.
-# ────────────────────────────────────────────────────────────────
-
-def is_likely_underwater(pil_img):
-    """
-    Multi-signal, physics-based heuristic to reject non-underwater imagery.
-    Analyzes red suppression, blue-green dominance, sharpness, and hue concentration.
-    CPU-efficient by aggressively downscaling before validation.
-    """
-    import cv2
-    import numpy as np
-    
-    try:
-        # Convert PIL to CV2 format (RGB) for numpy efficiency
-        img_rgb = np.array(pil_img.convert('RGB'))
-        
-        # Resize heavily to save CPU during validation
-        h, w = img_rgb.shape[:2]
-        hw = 120
-        if h > hw or w > hw:
-            ratio = float(hw) / max(h, w)
-            img_rgb = cv2.resize(img_rgb, (int(w * ratio), int(h * ratio)), interpolation=cv2.INTER_AREA)
-            
-        R_channel = img_rgb[:,:,0]
-        G_channel = img_rgb[:,:,1]
-        B_channel = img_rgb[:,:,2]
-        
-        mean_R = np.mean(R_channel)
-        mean_G = np.mean(G_channel)
-        mean_B = np.mean(B_channel)
-        
-        # 1. Red Suppression (Water absorbs red light very quickly)
-        red_suppressed = mean_R < (mean_G * 0.95) or mean_R < (mean_B * 0.95)
-        hard_red_suppressed = mean_R < (mean_G * 0.8) and mean_R < (mean_B * 0.8)
-        
-        # 2. Blue-Green Dominance
-        bg_dominant = (mean_B + mean_G) > (mean_R * 2.1)
-        
-        # 3. Narrow Hue Concentration (Scattering reduces color variance)
-        hsv = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2HSV)
-        hue_std = np.std(hsv[:,:,0])
-        narrow_hue = hue_std < 45  # Typical underwater has dominant B/G hue band
-        
-        # 4. Contrast/Sharpness proxy (Underwater is typically hazier)
-        gray = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2GRAY)
-        laplacian_var = cv2.Laplacian(gray, cv2.CV_64F).var()
-        low_sharpness = laplacian_var < 1000
-        
-        # Decision Matrix
-        if hard_red_suppressed:
-            return True
-            
-        is_uw = red_suppressed and bg_dominant
-        
-        if is_uw and (narrow_hue or low_sharpness):
-            return True
-            
-        # Fallback: overpowering blue or green
-        if mean_B > mean_R * 1.5 and mean_G > mean_R * 1.2:
-            return True
-            
-        return False
-    except Exception:
-        # Failsafe to allow processing if validation crashes
-        return True
-
 
 # ─── Image preprocessing ─────────────────────────────────────
 transform = transforms.Compose([
@@ -1084,9 +1014,12 @@ def enhance_photo(img, degradation_type, strength='standard'):
     return standard
 
 
+STRENGTHS = ('mild', 'standard', 'strong')
+
+
 def requested_strength():
     strength = request.form.get('strength', 'standard')
-    return strength if strength in ('mild', 'standard', 'strong') else 'standard'
+    return strength if strength in STRENGTHS else 'standard'
 
 
 # ────────────────────────────────────────────────────────────────
@@ -1223,10 +1156,8 @@ def prediction():
                 result, original_img, _ = predict_underwater_image(image_path)
 
                 if result and 'error' not in result:
-                    # The colour check misses green and turbid water, so it warns
-                    # instead of refusing the photo.
-                    result['not_underwater_warning'] = not is_likely_underwater(original_img)
                     result['strength'] = requested_strength()
+                    result['ratio'] = round(original_img.width / original_img.height, 3)
                     result['enhancement_mode'] = 'Adaptive Classical Pipeline'
                     enhanced_img = enhance_photo(
                         original_img, result['prediction'], result['strength'])
@@ -2195,29 +2126,36 @@ def api_v1_enhance():
 
 @app.route('/api/preview', methods=['POST'])
 def api_preview():
-    """Quick 200 px preview — full pipeline at low resolution.
-    Requires session cookie (logged-in user). No API key needed.
+    """Small preview from the full pipeline. No API key needed.
+
+    Returns a 200 px image, or with strength=all, every strength at up to 640 px.
     """
 
     if 'file' not in request.files:
         return jsonify({'error': 'No file provided'}), 400
 
+    every = request.form.get('strength') == 'all'
     strength = requested_strength()
 
     try:
         img = open_photo(request.files['file'].stream)
-        # Downscale for fast preview
-        preview_w = 200
-        ratio = preview_w / img.width
-        preview_h = max(1, int(img.height * ratio))
-        small = img.resize((preview_w, preview_h), Image.LANCZOS)
+        width = min(640, img.width, max(1, img.width * 640 // img.height)) if every else 200
+        small = img.resize((width, max(1, img.height * width // img.width)), Image.LANCZOS)
 
         pred_class, conf_pct, _ = classify_degradation(small)
-        enhanced = enhance_photo(small, pred_class, strength)
 
-        buf = io.BytesIO()
-        enhanced.save(buf, format='JPEG', quality=80)
-        b64 = base64.b64encode(buf.getvalue()).decode('utf-8')
+        def as_base64(name):
+            buf = io.BytesIO()
+            enhance_photo(small, pred_class, name).save(buf, format='JPEG', quality=85)
+            return base64.b64encode(buf.getvalue()).decode('utf-8')
+
+        if every:
+            return jsonify({
+                'prediction': pred_class,
+                'confidence': conf_pct,
+                'previews':   {name: as_base64(name) for name in STRENGTHS},
+            })
+        b64 = as_base64(strength)
 
         return jsonify({
             'prediction':            pred_class,
