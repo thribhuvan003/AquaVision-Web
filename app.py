@@ -16,7 +16,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 import torchvision.transforms as transforms
 from torchvision import models
-from PIL import Image
+from PIL import Image, ImageOps
 import numpy as np
 import cv2
 from flask import Flask, render_template, request, redirect, url_for, session, send_from_directory, jsonify, send_file
@@ -339,13 +339,15 @@ UPLOAD_FOLDER   = os.path.join(BASE_DIR, 'static', 'uploads')
 ENHANCED_FOLDER = os.path.join(BASE_DIR, 'static', 'enhanced')
 app.config['UPLOAD_FOLDER']   = UPLOAD_FOLDER
 app.config['ENHANCED_FOLDER'] = ENHANCED_FOLDER
+MASTER_FOLDER   = os.path.join(BASE_DIR, 'masters')  # lossless copies, not public
+app.config['MASTER_FOLDER']   = MASTER_FOLDER
 
 # Video folders
 VIDEO_UPLOAD_FOLDER   = os.path.join(BASE_DIR, 'static', 'vu')
 VIDEO_ENHANCED_FOLDER = os.path.join(BASE_DIR, 'static', 've')
 
 # Ensure ALL static folders exist on startup (fixes FileNotFoundError on Windows)
-for _folder in [UPLOAD_FOLDER, ENHANCED_FOLDER, VIDEO_UPLOAD_FOLDER,
+for _folder in [UPLOAD_FOLDER, ENHANCED_FOLDER, MASTER_FOLDER, VIDEO_UPLOAD_FOLDER,
                 VIDEO_ENHANCED_FOLDER,
                 os.path.join(BASE_DIR, 'static', 'results')]:
     os.makedirs(_folder, exist_ok=True)
@@ -1050,6 +1052,43 @@ def adaptive_boost(original_img, enhanced_img, degradation_type):
     return Image.fromarray(boosted), True, sim
 
 
+def open_photo(source):
+    """Open an image upright. Phones store rotation in EXIF, which is lost on save."""
+    return ImageOps.exif_transpose(Image.open(source)).convert('RGB')
+
+
+def classify_degradation(img):
+    """Return (class name, confidence %, {class: %}) for a PIL image."""
+    with torch.no_grad():
+        probs = torch.softmax(model(transform(img).unsqueeze(0).to(DEVICE)), dim=1)[0]
+    idx = int(probs.argmax())
+    percents = {CLASSES[i]: round(p * 100, 2) for i, p in enumerate(probs.tolist())}
+    return CLASSES[idx], percents[CLASSES[idx]], percents
+
+
+def enhance_photo(img, degradation_type, strength='standard'):
+    """Enhance a photo. Every photo route uses this, so presets match everywhere.
+
+    mild     halfway between the original and standard
+    standard the class-specific pipeline (what the benchmark measures)
+    strong   standard plus a second, firmer pass
+    """
+    standard = adaptive_classical_enhance(img, degradation_type)
+    standard, _, _ = adaptive_boost(img, standard, degradation_type)
+    if strength == 'mild':
+        return Image.blend(img, standard, 0.5)
+    if strength == 'strong':
+        return Image.fromarray(_underwater_core_enhance(
+            np.array(standard), red_strength=0.5, clahe_clip=2.5, saturation=1.25,
+            sharpen=0.3, use_dehaze=True, use_fusion=True, lab_strength=0.55))
+    return standard
+
+
+def requested_strength():
+    strength = request.form.get('strength', 'standard')
+    return strength if strength in ('mild', 'standard', 'strong') else 'standard'
+
+
 # ────────────────────────────────────────────────────────────────
 #  VIDEO-OPTIMIZED FRAME ENHANCEMENT
 #  Lighter pipeline for video — skips expensive fusion, uses
@@ -1112,21 +1151,12 @@ def predict_underwater_image(image_path):
         return {"error": "Image file not found"}, None, None
 
     try:
-        img = Image.open(image_path).convert('RGB')
-        img_tensor = transform(img).unsqueeze(0).to(DEVICE)
-
-        with torch.no_grad():
-            output = model(img_tensor)
-            probs = torch.softmax(output, dim=1)
-            confidence, pred_idx = torch.max(probs, 1)
-
-            pred_class = CLASSES[pred_idx.item()]
-            conf_pct = confidence.item() * 100
-
+        img = open_photo(image_path)
+        pred_class, conf_pct, all_probs = classify_degradation(img)
         return {
             "prediction": pred_class,
-            "confidence": round(conf_pct, 2),
-            "all_probs": {CLASSES[i]: round(p * 100, 2) for i, p in enumerate(probs[0].tolist())}
+            "confidence": conf_pct,
+            "all_probs": all_probs,
         }, img, None  # ← No enhancement here; route handles it
 
     except Exception as e:
@@ -1157,7 +1187,7 @@ def prediction():
                 image_filename = filename
 
                 raw_img       = Image.open(image_path)
-                original_img  = raw_img.convert('RGB')
+                original_img  = open_photo(image_path)
                 enhanced_img  = None
 
                 # ── EXIF extraction (safe, non-blocking) ──────────────
@@ -1190,36 +1220,19 @@ def prediction():
                 except Exception:
                     exif_data = None  # No EXIF — that's fine
 
-                # ── Non-underwater check (heuristic — fast, runs BEFORE ML) ────
-                if not is_likely_underwater(original_img):
-                    # Block enhancement — skip ML + pipeline entirely
-                    result = {'not_underwater': True}
-                else:
-                    # ── Classify degradation type (MobileNetV2) ───────────────
-                    result, original_img, _ = predict_underwater_image(image_path)
+                result, original_img, _ = predict_underwater_image(image_path)
 
-                if result and 'error' not in result and 'not_underwater' not in result:
-                    pred_class = result.get('prediction', 'raw-890')
-
-
-                    # ── Adaptive Classical Enhancement ────────────────────────────
-
-                    # ── Adaptive Classical Enhancement ────────────────────────────
-                    enhanced_img = adaptive_classical_enhance(original_img, pred_class)
+                if result and 'error' not in result:
+                    # The colour check misses green and turbid water, so it warns
+                    # instead of refusing the photo.
+                    result['not_underwater_warning'] = not is_likely_underwater(original_img)
+                    result['strength'] = requested_strength()
                     result['enhancement_mode'] = 'Adaptive Classical Pipeline'
-
-                    # ── Adaptive boost — re-enhance if output ≈ input ─────────────
-                    enhanced_img, was_boosted, sim_score = adaptive_boost(
-                        original_img, enhanced_img, pred_class)
-                    if was_boosted:
-                        result['adaptive_boost'] = f'Boosted (similarity {sim_score:.1%} → re-enhanced with stronger params)'
-
-
+                    enhanced_img = enhance_photo(
+                        original_img, result['prediction'], result['strength'])
 
                     # ── Save enhanced image (original resolution) ─────────────────
-                    enhanced_filename = f"e_{short_id}{ext}"
-                    enhanced_path = os.path.join(app.config['ENHANCED_FOLDER'], enhanced_filename)
-                    enhanced_img.save(enhanced_path)
+                    enhanced_filename = save_enhanced(enhanced_img, short_id, ext)
 
                     # ── Quality metrics (6 metrics incl. UCIQE/UIQM) ─────────────
                     try:
@@ -1889,6 +1902,8 @@ def gallery_delete(filename):
         enh_path  = os.path.join(app.config['ENHANCED_FOLDER'], filename)
         if os.path.exists(orig_path): os.remove(orig_path)
         if os.path.exists(enh_path): os.remove(enh_path)
+        master = os.path.join(app.config['MASTER_FOLDER'], os.path.splitext(os.path.basename(filename))[0] + '.png')
+        if os.path.exists(master): os.remove(master)
         return jsonify({'success': True})
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
@@ -1939,16 +1954,12 @@ def batch_enhance():
     """
 
     files = request.files.getlist('files')
-    strength = request.form.get('strength', 'standard')  # mild / standard / strong
+    strength = requested_strength()
     if not files:
         return jsonify({'error': 'No files uploaded'}), 400
 
     files = files[:10]  # hard cap
     results = []
-
-    # Strength multiplier table
-    strength_factor = {'mild': 0.6, 'standard': 1.0, 'strong': 1.4}
-    factor = strength_factor.get(strength, 1.0)
 
     for f in files:
         fname = secure_filename(f.filename) or 'image.jpg'
@@ -1959,37 +1970,10 @@ def batch_enhance():
             image_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
             f.save(image_path)
 
-            # Classify
-            img = Image.open(image_path).convert('RGB')
-            img_tensor = transform(img).unsqueeze(0).to(DEVICE)
-            with torch.no_grad():
-                output = model(img_tensor)
-                probs = torch.softmax(output, dim=1)
-                confidence, pred_idx = torch.max(probs, 1)
-            pred_class = CLASSES[pred_idx.item()]
-            conf_pct = round(confidence.item() * 100, 2)
-
-            # Enhance
-            if strength == 'mild':
-                arr = np.array(img)
-                enhanced_arr = _underwater_core_enhance(
-                    arr, red_strength=0.4 * factor, clahe_clip=1.5, saturation=1.05,
-                    sharpen=0.1, lab_strength=0.2)
-                enhanced = Image.fromarray(enhanced_arr)
-            elif strength == 'strong':
-                enhanced = adaptive_classical_enhance(img, pred_class)
-                # extra boost pass
-                arr2 = np.array(enhanced)
-                enhanced_arr2 = _underwater_core_enhance(
-                    arr2, red_strength=0.5, clahe_clip=2.5, saturation=1.25,
-                    sharpen=0.3, use_dehaze=True, use_fusion=True, lab_strength=0.55)
-                enhanced = Image.fromarray(enhanced_arr2)
-            else:  # standard
-                enhanced = adaptive_classical_enhance(img, pred_class)
-
-            enhanced_filename = f'e_{short_id}{ext}'
-            enhanced_path = os.path.join(app.config['ENHANCED_FOLDER'], enhanced_filename)
-            enhanced.save(enhanced_path)
+            img = open_photo(image_path)
+            pred_class, conf_pct, _ = classify_degradation(img)
+            enhanced = enhance_photo(img, pred_class, strength)
+            enhanced_filename = save_enhanced(enhanced, short_id, ext)
 
             results.append({
                 'status': 'success',
@@ -2078,9 +2062,47 @@ def api_dashboard_generate():
         return jsonify({'error': str(e)}), 500
 
 
+EXPORT_FORMATS = {
+    'jpg':  ('JPEG', 'image/jpeg', {'quality': 95}),
+    'png':  ('PNG', 'image/png', {}),
+    'tiff': ('TIFF', 'image/tiff', {'compression': 'tiff_lzw'}),
+}
+
+
+MAX_MASTERS = 100  # older photos export from the displayed copy instead
+
+
+def save_enhanced(img, short_id, ext):
+    """Save the photo shown on the page plus a lossless copy for downloads."""
+    name = f'e_{short_id}{ext}'
+    path = os.path.join(app.config['ENHANCED_FOLDER'], name)
+    img.save(path, **({'quality': 95} if ext in ('.jpg', '.jpeg', '.webp') else {}))
+    masters = app.config['MASTER_FOLDER']
+    img.save(os.path.join(masters, f'e_{short_id}.png'), compress_level=1)
+    copies = sorted((os.path.join(masters, f) for f in os.listdir(masters)), key=os.path.getmtime)
+    for old in copies[:-MAX_MASTERS]:
+        os.remove(old)
+    return name
+
+
 @app.route('/download/<filename>')
 def download_image(filename):
-    return send_from_directory(app.config['ENHANCED_FOLDER'], filename, as_attachment=True)
+    fmt = request.args.get('format', 'jpg')
+    if fmt not in EXPORT_FORMATS:
+        return jsonify({'error': f'Unknown format. Use {", ".join(EXPORT_FORMATS)}.'}), 400
+    name = secure_filename(filename)
+    stem = os.path.splitext(name)[0]
+    source = os.path.join(app.config['MASTER_FOLDER'], f'{stem}.png')
+    if not os.path.isfile(source):
+        source = os.path.join(app.config['ENHANCED_FOLDER'], name)
+    if not os.path.isfile(source):
+        return jsonify({'error': 'Photo not found'}), 404
+    pil_format, mime, options = EXPORT_FORMATS[fmt]
+    buf = io.BytesIO()
+    with Image.open(source) as img:
+        img.convert('RGB').save(buf, pil_format, **options)
+    buf.seek(0)
+    return send_file(buf, mimetype=mime, as_attachment=True, download_name=f'{stem}.{fmt}')
 
 
 # ────────────────────────────────────────────────────────────────
@@ -2123,43 +2145,20 @@ def api_v1_enhance():
     if not file or file.filename == '':
         return jsonify({'error': 'Empty filename'}), 400
 
-    strength = request.form.get('strength', 'standard')
+    strength = requested_strength()
     fmt      = request.form.get('format', 'jpeg').lower()
     if fmt not in ('jpeg', 'jpg', 'png', 'tiff'):
         fmt = 'jpeg'
     mime_fmt = 'jpeg' if fmt in ('jpeg', 'jpg') else fmt
 
     try:
-        img = Image.open(file.stream).convert('RGB')
-
-        # Classify
-        img_tensor = transform(img).unsqueeze(0).to(DEVICE)
-        with torch.no_grad():
-            output = model(img_tensor)
-            probs  = torch.softmax(output, dim=1)
-            confidence, pred_idx = torch.max(probs, 1)
-        pred_class = CLASSES[pred_idx.item()]
-        conf_pct   = round(confidence.item() * 100, 2)
+        img = open_photo(file.stream)
+        pred_class, conf_pct, _ = classify_degradation(img)
 
         # Metrics — original
         metrics_orig = get_quality_metrics(img)
 
-        # Enhance
-        if strength == 'mild':
-            arr = np.array(img)
-            enh_arr = _underwater_core_enhance(
-                arr, red_strength=0.35, clahe_clip=1.5, saturation=1.05,
-                sharpen=0.1, lab_strength=0.2)
-            enhanced = Image.fromarray(enh_arr)
-        elif strength == 'strong':
-            enhanced = adaptive_classical_enhance(img, pred_class)
-            arr2 = np.array(enhanced)
-            enh_arr2 = _underwater_core_enhance(
-                arr2, red_strength=0.5, clahe_clip=2.5, saturation=1.25,
-                sharpen=0.3, use_dehaze=True, use_fusion=True, lab_strength=0.55)
-            enhanced = Image.fromarray(enh_arr2)
-        else:
-            enhanced = adaptive_classical_enhance(img, pred_class)
+        enhanced = enhance_photo(img, pred_class, strength)
 
         # Metrics — enhanced
         metrics_enh = get_quality_metrics(enhanced)
@@ -2203,25 +2202,18 @@ def api_preview():
     if 'file' not in request.files:
         return jsonify({'error': 'No file provided'}), 400
 
-    strength = request.form.get('strength', 'standard')
+    strength = requested_strength()
 
     try:
-        img = Image.open(request.files['file'].stream).convert('RGB')
+        img = open_photo(request.files['file'].stream)
         # Downscale for fast preview
         preview_w = 200
         ratio = preview_w / img.width
         preview_h = max(1, int(img.height * ratio))
         small = img.resize((preview_w, preview_h), Image.LANCZOS)
 
-        # Classify on small version
-        img_tensor = transform(small).unsqueeze(0).to(DEVICE)
-        with torch.no_grad():
-            out   = model(img_tensor)
-            probs = torch.softmax(out, dim=1)
-            conf, pred_idx = torch.max(probs, 1)
-        pred_class = CLASSES[pred_idx.item()]
-
-        enhanced = adaptive_classical_enhance(small, pred_class)
+        pred_class, conf_pct, _ = classify_degradation(small)
+        enhanced = enhance_photo(small, pred_class, strength)
 
         buf = io.BytesIO()
         enhanced.save(buf, format='JPEG', quality=80)
@@ -2229,7 +2221,7 @@ def api_preview():
 
         return jsonify({
             'prediction':            pred_class,
-            'confidence':            round(conf.item() * 100, 2),
+            'confidence':            conf_pct,
             'enhanced_image_base64': b64,
             'note':                  'Low-resolution preview only',
         })
