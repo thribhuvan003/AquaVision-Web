@@ -32,7 +32,7 @@ license: mit
 # things that should never ship to the running Space
 IGNORE = [
     ".git/*", ".github/*", ".venv/*", "venv/*", "__pycache__/*", "*.pyc",
-    "legacy_and_research/*", "checkpoints/*", "weights/*", "benchmark/*",
+    "research/*", "checkpoints/*", "weights/*", "benchmark/*",
     "tests/*", "docs/*", ".env", "database.db", "videoTasks.db",
     "_smoke_check.py", "_verify_*.py", "static/uploads/*", "static/enhanced/*",
     "static/video_*/*", "static/depth/*",
