@@ -2019,11 +2019,12 @@ def api_download_zip():
         memory_file = io.BytesIO()
         with zipfile.ZipFile(memory_file, 'w', zipfile.ZIP_DEFLATED) as zf:
             for url in urls:
-                # url is like /static/enhanced/e_abc123.jpg
-                rel = url.split('/static/')[-1] if '/static/' in url else ''
-                abs_path = os.path.join(BASE_DIR, 'static', rel.replace('/', os.sep))
-                if os.path.isfile(abs_path):
-                    zf.write(abs_path, arcname=os.path.basename(abs_path))
+                # url is like /static/enhanced/e_abc123.jpg; keep only the name so
+                # a crafted path cannot reach files outside the enhanced folder
+                name = os.path.basename(str(url).replace('\\', '/'))
+                path = os.path.join(app.config['ENHANCED_FOLDER'], name)
+                if os.path.isfile(path):
+                    zf.write(path, arcname=name)
         memory_file.seek(0)
         return send_file(memory_file, download_name='AquaVision_Batch.zip',
                          as_attachment=True, mimetype='application/zip')
