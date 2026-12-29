@@ -44,20 +44,7 @@ Measured results (reproducible harness in `benchmark/`):
 
 ## Architecture
 
-```text
-Browser (templates + static/)
-    │  multipart upload / poll
-    ▼
-Flask (app.py)
-    ├── /prediction          image enhance (guest OK)
-    ├── /video_prediction    video jobs (guest OK)
-    ├── /batch_enhance       multi-image zip (guest OK)
-    ├── /api/v1/enhance      REST + optional API key
-    └── SQLite               users · api_keys · video_tasks
-    │
-    ▼
-CPU pipeline: MobileNetV2 + OpenCV / NumPy / PIL classical stages
-```
+![AquaVision architecture](docs/architecture.svg)
 
 Frontend and backend are the same Flask app: Jinja templates call `url_for(...)` routes; forms POST to the same origin; JS polls `/api/task_status/...` for video.
 
